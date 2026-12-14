@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Social Web — Survey-Calibrated & Custom Simulator</title>
+  <style>
+    /* =====================================================================
+       THEME VARIABLES (Light, Dark, Midnight Web)
+       ===================================================================== */
+    :root {
+      --bg: #f4f6fb;
+      --panel: #ffffff;
+      --canvas-bg: #fafbfd;
+      --text: #141923;
+      --muted: #5e6a7d;
+      --border: #cbd5e1;
+      --ring-stroke: #cbd5e1;
+      --cross-stroke: #94a3b8;
+      --center-fill: #dbeafe;
+      --center-stroke: #2563eb;
+      --center-text: #1e3a8a;
+      --banner-bg: #eff6ff;
+      --banner-text: #1e3a8a;
+      --btn-muted-bg: #dde3ec;
+      --btn-muted-text: #1e293b;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #111318;
+      --panel: #1a1d24;
+      --canvas-bg: #14171d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2a303c;
+      --ring-stroke: #334155;
+      --cross-stroke: #475569;
+      --center-fill: #1e3a8a;
+      --center-stroke: #60a5fa;
+      --center-text: #eff6ff;
+      --banner-bg: #172554;
+      --banner-text: #bfdbfe;
+      --btn-muted-bg: #262b36;
+      --btn-muted-text: #e2e8f0;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    body[data-theme="midnight"] {
+      --bg: #070b14;
+      --panel: #0f1629;
+      --canvas-bg: #090e1c;
+      --text: #e2e8f0;
+      --muted: #8b9dc3;
+      --border: #1e2a4a;
+      --ring-stroke: #26365e;
+      --cross-stroke: #3b528a;
+      --center-fill: #172554;
+      --center-stroke: #38bdf8;
+      --center-text: #e0f2fe;
+      --banner-bg: #132043;
+      --banner-text: #bae6fd;
+      --btn-muted-bg: #192442;
+      --btn-muted-text: #cbd5e1;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 18px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Header & Mode Switcher */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--btn-muted-bg);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .mode-tab {
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 14px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-tab.is-active {
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
+    }
+
+    .stage-pill {
+      background: #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    body[data-theme="dark"] .stage-pill,
+    body[data-theme="midnight"] .stage-pill {
+      background: #1e3a8a;
+      color: #dbeafe;
+    }
+
+    /* Visual Options Collapsible Drawer */
+    .visual-drawer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+      box-shadow: var(--shadow);
+    }
+
+    .visual-drawer.is-open {
+      display: grid;
+    }
+
+    .vis-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .vis-field select,
+    .vis-field input[type="range"] {
+      width: 100%;
+    }
+
+    .vis-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    /* KPI Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* 4-Ring Benefit Breakdown Bar */
+    .ring-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .ring-item { display: flex; flex-direction: column; gap: 4px; }
+
+    .ring-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ring-track {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ring-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    /* Main Workspace */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.32fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    #web-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--canvas-bg);
+      border-radius: 12px;
+      transition: background 0.2s ease;
+    }
+
+    .contact-group { cursor: pointer; }
+    .contact-group:hover circle.node-dot { filter: brightness(1.15); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 12px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    /* Controls Panel */
+    .controls-stack { display: flex; flex-direction: column; gap: 11px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    button {
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 11px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: #1d4ed8; color: #ffffff; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary { background: #dbeafe; color: #1e3a8a; }
+    .btn-toggle-on { background: #bbf7d0; color: #14532d; }
+    .btn-muted { background: var(--btn-muted-bg); color: var(--btn-muted-text); }
+    .btn-warn { background: #fde68a; color: #78350f; }
+    .btn-mini { padding: 3px 7px; font-size: 0.72rem; border-radius: 6px; }
+
+    body[data-theme="dark"] .btn-secondary,
+    body[data-theme="midnight"] .btn-secondary { background: #1e3a8a; color: #dbeafe; }
+    body[data-theme="dark"] .btn-toggle-on,
+    body[data-theme="midnight"] .btn-toggle-on { background: #14532d; color: #bbf7d0; }
+    body[data-theme="dark"] .btn-warn,
+    body[data-theme="midnight"] .btn-warn { background: #78350f; color: #fef3c7; }
+
+    .slider-block { display: flex; flex-direction: column; gap: 3px; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; }
+
+    select, input[type="text"], input[type="number"] {
+      font-family: inherit;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      background: var(--canvas-bg);
+      color: var(--text);
+    }
+
+    .status-banner {
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      min-height: 36px;
+    }
+
+    /* Custom Web Builder Box (shown only in Your Custom Web tab) */
+    .custom-section {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--canvas-bg);
+    }
+
+    .custom-section.is-visible { display: flex; }
+
+    .custom-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .custom-row input[type="text"] { flex: 1; min-width: 110px; }
+    .custom-row input[type="number"] { width: 72px; }
+
+    .section-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    /* Live contact table */
+    .table-wrap { max-height: 235px; overflow-y: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 5px 4px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+    }
+
+    td {
+      padding: 5px 4px;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.is-future { opacity: 0.35; }
+
+    .mini-bar-wrap {
+      width: 48px;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+
+    .mini-bar-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    @media (max-width: 860px) {
+      .stats-grid, .ring-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .visual-drawer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="app">
+    <!-- Top Header + 2-Mode Switcher + Visual Options Toggle -->
+    <header>
+      <div class="brand">
+        <h1>The Social Web Simulator</h1>
+        <span class="brand-sub">Calibrated on real survey findings (N = 62 · Ages 10–74 · SCALE_K = 0.011)</span>
+      </div>
+      <div class="header-actions">
+        <div class="mode-tabs" role="tablist" aria-label="Simulation mode">
+          <button type="button" id="tab-social" class="mode-tab is-active" role="tab" aria-selected="true">The Social Web</button>
+          <button type="button" id="tab-custom" class="mode-tab" role="tab" aria-selected="false">Your Custom Web</button>
+        </div>
+        <button type="button" id="btn-visuals" class="btn-muted">Visual Options</button>
+        <span id="stage-pill" class="stage-pill">Early Childhood</span>
+      </div>
+    </header>
+
+    <!-- Collapsible Visual Customization Panel -->
+    <section id="visual-drawer" class="visual-drawer" aria-label="Visual customization options">
+      <div class="vis-field">
+        <label for="vis-theme">Theme</label>
+        <select id="vis-theme">
+          <option value="light">Clean Light</option>
+          <option value="dark">Studio Dark</option>
+          <option value="midnight">Midnight Web</option>
+        </select>
+      </div>
+      <div class="vis-field">
+        <label for="vis-web-style">Web Geometry</label>
+        <select id="vis-web-style">
+          <option value="polygon">Spider-Web Polygons</option>
+          <option value="circle">Concentric Radar</option>
+          <option value="minimal">Minimal (No Grid)</option>
+        </select>
+      </div>
+      <div class="vis-field">
+        <label for="vis-thickness">String Thickness (<span id="val-thickness">1.0x</span>)</label>
+        <input id="vis-thickness" type="range" min="0.6" max="1.8" step="0.1" value="1.0" />
+      </div>
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <label class="vis-check"><input id="vis-pulses" type="checkbox" checked /> Glowing Pulses</label>
+        <label class="vis-check"><input id="vis-numbers" type="checkbox" /> Scores on Nodes</label>
+      </div>
+    </section>
+
+    <!-- Top KPI Cards -->
+    <section class="stats-grid" aria-label="Simulation summary">
+      <div class="stat-card">
+        <div id="lbl-stat-time" class="stat-label">Simulated Age</div>
+        <div id="stat-day" class="stat-value">Age 0.0 yrs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" title="Strings with at least 5 points of fresh strength above their permanent floor">Active Strings (Fresh ≥ 5)</div>
+        <div id="stat-avg" class="stat-value">1 / 12</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Social Benefit Score</div>
+        <div id="stat-benefit" class="stat-value">0 / 100</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Strongest String</div>
+        <div id="stat-top" class="stat-value">—</div>
+      </div>
+    </section>
+
+    <!-- 4-Ring Social Benefit Breakdown -->
+    <section class="ring-strip" aria-label="Category benefit breakdown">
+      <div class="ring-item">
+        <div class="ring-top"><span>Personal (max 41.0)</span><span id="ring-personal-val">0.0</span></div>
+        <div class="ring-track"><span id="ring-personal-bar" class="ring-fill" style="background:#2563eb; width:0%;"></span></div>
+      </div>
+      <div class="ring-item">
+        <div class="ring-top"><span>Professional (max 23.3)</span><span id="ring-professional-val">0.0</span></div>
+        <div class="ring-track"><span id="ring-professional-bar" class="ring-fill" style="background:#16a34a; width:0%;"></span></div>
+      </div>
+      <div class="ring-item">
+        <div class="ring-top"><span>General (max 21.9)</span><span id="ring-general-val">0.0</span></div>
+        <div class="ring-track"><span id="ring-general-bar" class="ring-fill" style="background:#d97706; width:0%;"></span></div>
+      </div>
+      <div class="ring-item">
+        <div class="ring-top"><span>Online (max 13.8)</span><span id="ring-online-val">0.0</span></div>
+        <div class="ring-track"><span id="ring-online-bar" class="ring-fill" style="background:#7c3aed; width:0%;"></span></div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- Left Panel: The Spider Web SVG -->
+      <section class="panel">
+        <svg id="web-svg" viewBox="0 0 600 440" role="img" aria-label="Interactive spider web social connection simulation">
+          <g id="layer-rings"></g>
+          <g id="layer-strings"></g>
+          <g id="layer-pulses"></g>
+          <g id="layer-nodes"></g>
+          <g id="layer-center">
+            <circle cx="300" cy="220" r="25" fill="var(--center-fill)" stroke="var(--center-stroke)" stroke-width="2.5"></circle>
+            <text id="center-label" x="300" y="220" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="var(--center-text)">You</text>
+          </g>
+        </svg>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#2563eb;"></span>Personal (floor 21.0 · 45.6m)</span>
+          <span class="legend-item"><span class="dot" style="background:#16a34a;"></span>Professional (floor 3.2 · 29.6m)</span>
+          <span class="legend-item"><span class="dot" style="background:#d97706;"></span>General (floor 1.6 · 15.9m)</span>
+          <span class="legend-item"><span class="dot" style="background:#7c3aed;"></span>Online (floor 2.4 · 29.3m)</span>
+        </div>
+      </section>
+
+      <!-- Right Panel: Controls, Custom Builder & Live Table -->
+      <section class="panel controls-stack">
+        <div class="btn-row">
+          <button type="button" id="btn-play" class="btn-primary">Pause</button>
+          <button type="button" id="btn-auto" class="btn-toggle-on">Auto-Interact: ON</button>
+          <button type="button" id="btn-skip" class="btn-secondary">+30 Days Silence</button>
+          <button type="button" id="btn-reset" class="btn-muted">Reset</button>
+        </div>
+
+        <!-- YOUR CUSTOM WEB BUILDER (Visible only in Your Custom Web tab) -->
+        <div id="custom-section" class="custom-section">
+          <div class="section-title">Build Your Custom Web (Same Survey Physics)</div>
+          <div class="custom-row">
+            <input id="custom-center-name" type="text" value="You" placeholder="Center name" maxlength="12" aria-label="Your name" />
+            <label style="font-size:0.78rem; color:var(--muted);">Age:</label>
+            <input id="custom-user-age" type="number" min="10" max="100" value="20" aria-label="Your age" />
+            <button type="button" id="btn-move-shock" class="btn-warn">Simulate Move</button>
+            <button type="button" id="btn-clear-custom" class="btn-muted">Clear</button>
+          </div>
+
+          <form id="custom-form" class="custom-row">
+            <input id="custom-name" type="text" placeholder="Person, club, or org..." maxlength="18" required />
+            <select id="custom-cat" aria-label="Category">
+              <option value="personal">Personal</option>
+              <option value="professional">Professional</option>
+              <option value="general">General</option>
+              <option value="online">Online</option>
+            </select>
+            <select id="custom-freq" aria-label="Frequency">
+              <option value="daily">Daily</option>
+              <option value="weekly" selected>Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="rarely">Rarely</option>
+            </select>
+            <input id="custom-strength" type="number" min="10" max="100" value="70" title="Starting strength (10-100)" aria-label="Starting strength" />
+            <button type="submit" id="btn-add-custom" class="btn-primary">+ Add</button>
+          </form>
+
+          <div class="slider-block" style="margin-top:4px;">
+            <div class="slider-header">
+              <label for="slider-minutes">Manual Click Duration</label>
+              <span id="val-minutes">45 min</span>
+            </div>
+            <input id="slider-minutes" type="range" min="5" max="120" step="5" value="45" />
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-header">
+            <label for="slider-speed">Simulation Speed</label>
+            <span id="val-speed">40 days/sec</span>
+          </div>
+          <input id="slider-speed" type="range" min="1" max="180" step="1" value="40" />
+        </div>
+
+        <div id="status-banner" class="status-banner">
+          Showing The Social Web calibrated on 62 cleaned survey responses. Click any dot to trigger an interaction!
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contact</th>
+                <th>Strength</th>
+                <th id="th-col3">Spawns</th>
+                <th id="th-col4">Floor</th>
+              </tr>
+            </thead>
+            <tbody id="contact-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       SECTION 1: REAL SURVEY PHYSICS ENGINE (N = 62 CLEANED RESPONSES)
+       Shared identically by both "The Social Web" and "Your Custom Web".
+       ===================================================================== */
+    const SCALE_K = 0.011;
+    const REF_MINUTES = 15;
+    const MAX_AGE = 80;
+    const CENTER_X = 300;
+    const CENTER_Y = 220;
+
+    const CATEGORIES = {
+      personal:     { color: "#2563eb", ringRadius: 82,  avgMinutes: 45.6, depth: 3.90, floor: 21.0, halfLifeDays: 176, baseProb: 0.303, benefitShare: 41.0, label: "Personal" },
+      professional: { color: "#16a34a", ringRadius: 118, avgMinutes: 29.6, depth: 2.44, floor: 3.2,  halfLifeDays: 123, baseProb: 0.268, benefitShare: 23.3, label: "Professional" },
+      general:      { color: "#d97706", ringRadius: 146, avgMinutes: 15.9, depth: 2.26, floor: 1.6,  halfLifeDays: 162, baseProb: 0.239, benefitShare: 21.9, label: "General" },
+      online:       { color: "#7c3aed", ringRadius: 170, avgMinutes: 29.3, depth: 2.40, floor: 2.4,  halfLifeDays: 138, baseProb: 0.264, benefitShare: 13.8, label: "Online" }
+    };
+
+    const FREQ_PROBS = {
+      daily:   { prob: 0.72, label: "Daily" },
+      weekly:  { prob: 0.18, label: "Weekly" },
+      monthly: { prob: 0.04, label: "Monthly" },
+      rarely:  { prob: 0.008, label: "Rarely" }
+    };
+
+    function getAgeMultiplier(age, category) {
+      if (age < 18) return { personal: 1.28, professional: 0.96, general: 1.01, online: 1.03 }[category];
+      if (age < 25) return { personal: 1.08, professional: 0.92, general: 1.06, online: 1.12 }[category];
+      if (age < 40) return { personal: 0.65, professional: 1.37, general: 0.75, online: 0.96 }[category];
+      if (age < 55) return { personal: 0.78, professional: 0.87, general: 0.94, online: 0.59 }[category];
+      return { personal: 1.00, professional: 0.25, general: 1.10, online: 0.45 }[category];
+    }
+
+    // Mode 1: The Social Web (Survey-calibrated Age 0-80 lifespan archetypes)
+    const INITIAL_CONTACTS = [
+      { id: "parents",   name: "Parents",        category: "personal",     cluster: "family",  angleDeg: -90,  bornAtAge: 0,  activeUntilAge: 62, startStrength: 90 },
+      { id: "sibling",   name: "Sibling",        category: "personal",     cluster: "family",  angleDeg: -30,  bornAtAge: 2,  activeUntilAge: 80, startStrength: 78 },
+      { id: "friend",    name: "School Friend",  category: "personal",     cluster: "school",  angleDeg: 30,   bornAtAge: 6,  activeUntilAge: 18, startStrength: 68 },
+      { id: "neighbor",  name: "Neighbor",       category: "general",      cluster: "local",   angleDeg: -150, bornAtAge: 7,  activeUntilAge: 25, startStrength: 48 },
+      { id: "grocer",    name: "Local Grocer",   category: "general",      cluster: "local",   angleDeg: 150,  bornAtAge: 11, activeUntilAge: 80, startStrength: 45 },
+      { id: "gaming",    name: "Gaming Buddy",   category: "online",       cluster: "online",  angleDeg: 90,   bornAtAge: 13, activeUntilAge: 26, startStrength: 58 },
+      { id: "forum",     name: "Online Peer",    category: "online",       cluster: "online",  angleDeg: -120, bornAtAge: 15, activeUntilAge: 42, startStrength: 50 },
+      { id: "professor", name: "Professor",      category: "professional", cluster: "college", angleDeg: 120,  bornAtAge: 18, activeUntilAge: 23, startStrength: 58 },
+      { id: "college",   name: "College Friend", category: "personal",     cluster: "college", angleDeg: 60,   bornAtAge: 18, activeUntilAge: 80, startStrength: 72 },
+      { id: "mentor",    name: "Industry Mentor",category: "professional", cluster: "work",    angleDeg: -60,  bornAtAge: 22, activeUntilAge: 54, startStrength: 62 },
+      { id: "colleague", name: "Work Colleague", category: "professional", cluster: "work",    angleDeg: 0,    bornAtAge: 23, activeUntilAge: 58, startStrength: 64 },
+      { id: "walking",   name: "Walking Group",  category: "general",      cluster: "local",   angleDeg: 180,  bornAtAge: 56, activeUntilAge: 80, startStrength: 52 }
+    ];
+
+    // Mode 2 starter contacts (user can edit, delete, clear, or add unlimited custom ones)
+    const STARTER_CUSTOM_CONTACTS = [
+      { id: "c-family", name: "Family",        category: "personal",     freq: "daily",   startStrength: 88, cluster: "personal" },
+      { id: "c-bestie", name: "Close Friend",  category: "personal",     freq: "weekly",  startStrength: 76, cluster: "personal" },
+      { id: "c-club",   name: "College Club",  category: "professional", freq: "weekly",  startStrength: 64, cluster: "professional" },
+      { id: "c-grocer", name: "Local Shop",    category: "general",      freq: "weekly",  startStrength: 46, cluster: "general" },
+      { id: "c-online", name: "Online Group",  category: "online",       freq: "weekly",  startStrength: 54, cluster: "online" }
+    ];
+
+    /* =====================================================================
+       SECTION 2: CORE MATH FUNCTIONS
+       ===================================================================== */
+    function decayContact(person, daysPassed) {
+      if (!person.spawned || person.strength <= person.floor) return;
+      const freshPart = person.strength - person.floor;
+      const percentLeft = Math.pow(0.5, daysPassed / person.halfLifeDays);
+      person.strength = person.floor + freshPart * percentLeft;
+    }
+
+    function interactWith(person, minutes, sourceLabel) {
+      if (!person.spawned) return 0;
+      const roomLeft = 100 - person.strength;
+      const w = SCALE_K * person.depth;
+      const gainFraction = Math.min(1, w * Math.log(1 + minutes / REF_MINUTES));
+      const gain = roomLeft * gainFraction;
+      person.strength = Math.min(100, person.strength + gain);
+
+      if (visOptions.showPulses) triggerPulse(person);
+
+      if (sourceLabel) {
+        const prefix = currentMode === "social" ? `Age ${getCurrentAge().toFixed(1)}` : `Day ${Math.floor(customDays)}`;
+        statusBanner.textContent =
+          `${prefix} — ${sourceLabel} ${Math.round(minutes)}m with ${person.name} (+${gain.toFixed(1)} → ${person.strength.toFixed(0)}).`;
+      }
+      return gain;
+    }
+
+    /* =====================================================================
+       SECTION 3: STATE, VISUAL OPTIONS & DOM REFERENCES
+       ===================================================================== */
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    let currentMode = "social"; // "social" or "custom"
+    let socialContacts = [];
+    let customContacts = [];
+    let pulses = [];
+
+    let socialDay = 0;
+    let customDays = 0;
+    let customStartAge = 20;
+    let customCenterLabel = "You";
+    let customCounter = 10;
+
+    let isPlaying = true;
+    let autoInteract = true;
+    let manualMinutes = 45;
+    let simDaysPerSecond = 40;
+
+    const visOptions = {
+      theme: "light",
+      webStyle: "polygon",
+      thicknessScale: 1.0,
+      showPulses: true,
+      showNumbers: false
+    };
+
+    const layerRings      = document.getElementById("layer-rings");
+    const layerStrings    = document.getElementById("layer-strings");
+    const layerPulses     = document.getElementById("layer-pulses");
+    const layerNodes      = document.getElementById("layer-nodes");
+    const centerLabelEl   = document.getElementById("center-label");
+    const tableBody       = document.getElementById("contact-table-body");
+
+    const tabSocial     = document.getElementById("tab-social");
+    const tabCustom     = document.getElementById("tab-custom");
+    const btnVisuals    = document.getElementById("btn-visuals");
+    const visualDrawer  = document.getElementById("visual-drawer");
+    const customSection = document.getElementById("custom-section");
+    const stagePill     = document.getElementById("stage-pill");
+
+    const lblStatTime  = document.getElementById("lbl-stat-time");
+    const statDay      = document.getElementById("stat-day");
+    const statAvg      = document.getElementById("stat-avg");
+    const statBenefit  = document.getElementById("stat-benefit");
+    const statTop      = document.getElementById("stat-top");
+    const statusBanner = document.getElementById("status-banner");
+    const thCol3       = document.getElementById("th-col3");
+    const thCol4       = document.getElementById("th-col4");
+
+    const btnPlay       = document.getElementById("btn-play");
+    const btnAuto       = document.getElementById("btn-auto");
+    const btnSkip       = document.getElementById("btn-skip");
+    const btnReset      = document.getElementById("btn-reset");
+    const sliderMinutes = document.getElementById("slider-minutes");
+    const valMinutes    = document.getElementById("val-minutes");
+    const sliderSpeed   = document.getElementById("slider-speed");
+    const valSpeed      = document.getElementById("val-speed");
+
+    const customCenterInput = document.getElementById("custom-center-name");
+    const customAgeInput    = document.getElementById("custom-user-age");
+    const btnMoveShock      = document.getElementById("btn-move-shock");
+    const btnClearCustom    = document.getElementById("btn-clear-custom");
+    const customForm        = document.getElementById("custom-form");
+    const customName        = document.getElementById("custom-name");
+    const customCat         = document.getElementById("custom-cat");
+    const customFreq        = document.getElementById("custom-freq");
+    const customStrength    = document.getElementById("custom-strength");
+
+    const visTheme      = document.getElementById("vis-theme");
+    const visWebStyle   = document.getElementById("vis-web-style");
+    const visThickness  = document.getElementById("vis-thickness");
+    const valThickness  = document.getElementById("val-thickness");
+    const visPulses     = document.getElementById("vis-pulses");
+    const visNumbers    = document.getElementById("vis-numbers");
+
+    function activeList() {
+      return currentMode === "social" ? socialContacts : customContacts;
+    }
+
+    function getCurrentAge() {
+      return currentMode === "social"
+        ? socialDay / 365
+        : customStartAge + customDays / 365;
+    }
+
+    function getLifeStage(age) {
+      if (currentMode === "custom") return `Custom Web · Age ${age.toFixed(1)}`;
+      if (age < 10) return "Early Childhood";
+      if (age < 18) return "Age 10–17 (School)";
+      if (age < 25) return "Age 18–24 (Online Peak)";
+      if (age < 40) return "Age 25–39 (Prof Peak)";
+      if (age < 55) return "Age 40–54 (Mid-Life)";
+      return "Age 55+ (Illustrative)";
+    }
+
+    function createSvgEl(tag, attrs) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    /* =====================================================================
+       SECTION 4: PULSES & WEB GEOMETRY
+       ===================================================================== */
+    function clearPulses() {
+      pulses.forEach((p) => { p.sparkEl.remove(); p.rippleEl.remove(); });
+      pulses = [];
+    }
+
+    function triggerPulse(person) {
+      const sparkEl = createSvgEl("circle", {
+        cx: CENTER_X, cy: CENTER_Y, r: "5",
+        fill: person.color, stroke: "#ffffff", "stroke-width": "1.5"
+      });
+      const rippleEl = createSvgEl("circle", {
+        cx: person.x.toFixed(1), cy: person.y.toFixed(1), r: "8",
+        fill: "none", stroke: person.color, "stroke-width": "2", "stroke-opacity": "0"
+      });
+      layerPulses.appendChild(sparkEl);
+      layerPulses.appendChild(rippleEl);
+      pulses.push({ person, progress: 0, sparkEl, rippleEl });
+    }
+
+    function updatePulses(dtSec) {
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.progress += dtSec * 1.9;
+        if (p.progress >= 1 || !visOptions.showPulses) {
+          p.sparkEl.remove();
+          p.rippleEl.remove();
+          pulses.splice(i, 1);
+          continue;
+        }
+        const travel = Math.min(1, p.progress / 0.55);
+        const sx = CENTER_X + (p.person.x - CENTER_X) * travel;
+        const sy = CENTER_Y + (p.person.y - CENTER_Y) * travel;
+        p.sparkEl.setAttribute("cx", sx.toFixed(1));
+        p.sparkEl.setAttribute("cy", sy.toFixed(1));
+        p.sparkEl.setAttribute("opacity", travel < 1 ? "1" : (1 - (p.progress - 0.55) / 0.45).toFixed(2));
+        if (p.progress > 0.45) {
+          const rip = (p.progress - 0.45) / 0.55;
+          p.rippleEl.setAttribute("r", (9 + rip * 18).toFixed(1));
+          p.rippleEl.setAttribute("stroke-opacity", (1 - rip).toFixed(2));
+        }
+      }
+    }
+
+    function drawBackgroundRings() {
+      layerRings.replaceChildren();
+      if (visOptions.webStyle === "minimal") return;
+
+      const radii = [82, 118, 146, 170];
+      radii.forEach((r) => {
+        if (visOptions.webStyle === "circle") {
+          layerRings.appendChild(createSvgEl("circle", {
+            cx: CENTER_X, cy: CENTER_Y, r,
+            fill: "none", stroke: "var(--ring-stroke)",
+            "stroke-width": "1", "stroke-dasharray": "3 4"
+          }));
+        } else {
+          const pts = [];
+          for (let i = 0; i < 12; i++) {
+            const rad = ((i * 30 - 90) * Math.PI) / 180;
+            pts.push(`${(CENTER_X + r * Math.cos(rad)).toFixed(1)},${(CENTER_Y + r * Math.sin(rad)).toFixed(1)}`);
+          }
+          layerRings.appendChild(createSvgEl("polygon", {
+            points: pts.join(" "),
+            fill: "none", stroke: "var(--ring-stroke)",
+            "stroke-width": "1", "stroke-dasharray": "3 4"
+          }));
+        }
+      });
+    }
+
+    /* =====================================================================
+       SECTION 5: HYDRATION, DOM REBUILD & RENDERING
+       ===================================================================== */
+    function hydrateSocialContact(c) {
+      const cat = CATEGORIES[c.category];
+      const rad = (c.angleDeg * Math.PI) / 180;
+      const spawned = c.bornAtAge <= 0;
+      return {
+        ...c,
+        color: cat.color,
+        avgMinutes: cat.avgMinutes,
+        depth: cat.depth,
+        floor: cat.floor,
+        halfLifeDays: cat.halfLifeDays,
+        baseProb: cat.baseProb,
+        x: CENTER_X + cat.ringRadius * Math.cos(rad),
+        y: CENTER_Y + cat.ringRadius * Math.sin(rad),
+        spawned,
+        sproutProgress: spawned ? 1 : 0,
+        strength: spawned ? c.startStrength : 0
+      };
+    }
+
+    function layoutCustomAngles() {
+      const n = customContacts.length;
+      customContacts.forEach((p, idx) => {
+        const angleDeg = -90 + (360 / Math.max(1, n)) * idx;
+        const cat = CATEGORIES[p.category];
+        const rad = (angleDeg * Math.PI) / 180;
+        p.angleDeg = angleDeg;
+        p.x = CENTER_X + cat.ringRadius * Math.cos(rad);
+        p.y = CENTER_Y + cat.ringRadius * Math.sin(rad);
+      });
+    }
+
+    function hydrateCustomContact(c) {
+      const cat = CATEGORIES[c.category];
+      const f = FREQ_PROBS[c.freq] || FREQ_PROBS.weekly;
+      return {
+        ...c,
+        color: cat.color,
+        avgMinutes: cat.avgMinutes,
+        depth: cat.depth,
+        floor: cat.floor,
+        halfLifeDays: cat.halfLifeDays,
+        baseProb: f.prob,
+        freqLabel: f.label,
+        x: CENTER_X,
+        y: CENTER_Y,
+        spawned: true,
+        sproutProgress: 1,
+        strength: c.startStrength
+      };
+    }
+
+    function saveCustomToStorage() {
+      try {
+        const payload = {
+          centerLabel: customCenterLabel,
+          startAge: customStartAge,
+          items: customContacts.map((c) => ({
+            id: c.id, name: c.name, category: c.category,
+            freq: c.freq, startStrength: Math.round(c.strength), cluster: c.cluster
+          }))
+        };
+        localStorage.setItem("social_web_custom_v1", JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadCustomFromStorage() {
+      try {
+        const raw = localStorage.getItem("social_web_custom_v1");
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.items) && data.items.length > 0) {
+          customCenterLabel = data.centerLabel || "You";
+          customStartAge = Number(data.startAge) || 20;
+          customCenterInput.value = customCenterLabel;
+          customAgeInput.value = customStartAge;
+          customContacts = data.items.map(hydrateCustomContact);
+          layoutCustomAngles();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function rebuildStageDom() {
+      clearPulses();
+      layerStrings.replaceChildren();
+      layerNodes.replaceChildren();
+      tableBody.replaceChildren();
+
+      const list = activeList();
+      if (currentMode === "custom") layoutCustomAngles();
+
+      centerLabelEl.textContent = currentMode === "social" ? "You" : (customCenterLabel || "You");
+      thCol3.textContent = currentMode === "social" ? "Spawns" : "Freq";
+      thCol4.textContent = currentMode === "social" ? "Floor" : "Action";
+
+      list.forEach((person) => {
+        const stringLine = createSvgEl("line", {
+          id: `string-${person.id}`,
+          x1: CENTER_X, y1: CENTER_Y, x2: CENTER_X, y2: CENTER_Y,
+          stroke: person.color, "stroke-linecap": "round", "stroke-opacity": "0"
+        });
+        layerStrings.appendChild(stringLine);
+
+        const group = createSvgEl("g", { id: `group-${person.id}`, class: "contact-group", opacity: "0" });
+        const dot = createSvgEl("circle", {
+          id: `dot-${person.id}`, class: "node-dot",
+          cx: person.x.toFixed(1), cy: person.y.toFixed(1),
+          r: "8", fill: person.color, stroke: "var(--panel)", "stroke-width": "2"
+        });
+
+        const isTopOrBottom = Math.abs(person.x - CENTER_X) < 12;
+        const labelX = isTopOrBottom ? person.x : (person.x > CENTER_X ? person.x + 14 : person.x - 14);
+        const labelY = isTopOrBottom ? (person.y < CENTER_Y ? person.y - 14 : person.y + 20) : person.y + 4;
+        const anchor = isTopOrBottom ? "middle" : (person.x > CENTER_X ? "start" : "end");
+
+        const label = createSvgEl("text", {
+          id: `label-${person.id}`,
+          x: labelX.toFixed(1), y: labelY.toFixed(1),
+          "text-anchor": anchor, "font-size": "12", "font-weight": "600", fill: "var(--text)"
+        });
+        label.textContent = person.name;
+
+        group.appendChild(dot);
+        group.appendChild(label);
+        group.addEventListener("click", () => {
+          if (!person.spawned) return;
+          const mins = currentMode === "social" ? person.avgMinutes : manualMinutes;
+          interactWith(person, mins, "Clicked");
+          render();
+        });
+        layerNodes.appendChild(group);
+
+        const row = document.createElement("tr");
+        row.id = `row-${person.id}`;
+        if (currentMode === "social") {
+          row.innerHTML = `
+            <td><span class="dot" style="background:${person.color}; margin-right:6px;"></span>${person.name}</td>
+            <td><span class="mini-bar-wrap"><span id="bar-${person.id}" class="mini-bar-fill" style="background:${person.color};"></span></span><span id="num-${person.id}">—</span></td>
+            <td>Age ${Math.round(person.bornAtAge)}</td>
+            <td>${person.floor}</td>
+          `;
+        } else {
+          row.innerHTML = `
+            <td><span class="dot" style="background:${person.color}; margin-right:6px;"></span>${person.name}</td>
+            <td><span class="mini-bar-wrap"><span id="bar-${person.id}" class="mini-bar-fill" style="background:${person.color};"></span></span><span id="num-${person.id}">—</span></td>
+            <td>${person.freqLabel}</td>
+            <td><button type="button" class="btn-muted btn-mini" data-del="${person.id}" aria-label="Remove ${person.name}">Remove</button></td>
+          `;
+        }
+        tableBody.appendChild(row);
+      });
+
+      if (currentMode === "custom") {
+        tableBody.querySelectorAll("button[data-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-del");
+            customContacts = customContacts.filter((c) => c.id !== id);
+            saveCustomToStorage();
+            rebuildStageDom();
+          });
+        });
+      }
+
+      render();
+    }
+
+    function render() {
+      const list = activeList();
+      const age = getCurrentAge();
+      let activeCount = 0;
+      let strongest = null;
+      const ringTotals = { personal: 0, professional: 0, general: 0, online: 0 };
+      const ringCounts = { personal: 0, professional: 0, general: 0, online: 0 };
+
+      list.forEach((person) => {
+        const line  = document.getElementById(`string-${person.id}`);
+        const group = document.getElementById(`group-${person.id}`);
+        const dot   = document.getElementById(`dot-${person.id}`);
+        const label = document.getElementById(`label-${person.id}`);
+        const row   = document.getElementById(`row-${person.id}`);
+        const bar   = document.getElementById(`bar-${person.id}`);
+        const num   = document.getElementById(`num-${person.id}`);
+        if (!line) return;
+
+        if (!person.spawned) {
+          line.setAttribute("stroke-opacity", "0");
+          group.setAttribute("opacity", "0");
+          row.classList.add("is-future");
+          bar.style.width = "0%";
+          num.textContent = "—";
+          return;
+        }
+
+        row.classList.remove("is-future");
+        if (person.strength - person.floor >= 5) activeCount++;
+        ringTotals[person.category] += person.strength;
+        ringCounts[person.category]++;
+        if (!strongest || person.strength > strongest.strength) strongest = person;
+
+        const tipX = CENTER_X + (person.x - CENTER_X) * person.sproutProgress;
+        const tipY = CENTER_Y + (person.y - CENTER_Y) * person.sproutProgress;
+        line.setAttribute("x2", tipX.toFixed(1));
+        line.setAttribute("y2", tipY.toFixed(1));
+
+        const thickness = (0.8 + (person.strength / 100) * 6.5) * visOptions.thicknessScale;
+        const opacity = 0.14 + (person.strength / 100) * 0.86;
+        line.setAttribute("stroke-width", thickness.toFixed(2));
+        line.setAttribute("stroke-opacity", opacity.toFixed(2));
+        group.setAttribute("opacity", (0.28 + (person.strength / 100) * 0.72).toFixed(2));
+        dot.setAttribute("r", (5.5 + (person.strength / 100) * 5.5).toFixed(1));
+        label.textContent = visOptions.showNumbers ? `${person.name} (${Math.round(person.strength)})` : person.name;
+
+        bar.style.width = `${person.strength.toFixed(1)}%`;
+        num.textContent = Math.round(person.strength);
+      });
+
+      let totalBenefit100 = 0;
+      Object.entries(CATEGORIES).forEach(([catKey, cfg]) => {
+        const avgStrength = ringCounts[catKey] > 0 ? (ringTotals[catKey] / ringCounts[catKey]) : 0;
+        const fillRatio = avgStrength / 100;
+        const catScore = cfg.benefitShare * fillRatio;
+        totalBenefit100 += catScore;
+        document.getElementById(`ring-${catKey}-val`).textContent = catScore.toFixed(1);
+        document.getElementById(`ring-${catKey}-bar`).style.width = `${(fillRatio * 100).toFixed(1)}%`;
+      });
+
+      stagePill.textContent = getLifeStage(age);
+      lblStatTime.textContent = currentMode === "social" ? "Simulated Age" : "Forecast Elapsed";
+      statDay.textContent = currentMode === "social"
+        ? `Age ${age.toFixed(1)} yrs`
+        : `Day ${Math.floor(customDays)} (+${(customDays / 365).toFixed(1)}y)`;
+      statAvg.textContent = `${activeCount} / ${list.length}`;
+      statBenefit.textContent = `${Math.round(totalBenefit100)} / 100`;
+      statTop.textContent = strongest ? `${strongest.name} (${Math.round(strongest.strength)})` : "—";
+    }
+
+    /* =====================================================================
+       SECTION 6: SIMULATION STEP & MODE SWITCHING
+       ===================================================================== */
+    function resetSocial() {
+      socialDay = 0;
+      socialContacts = INITIAL_CONTACTS.map(hydrateSocialContact);
+    }
+
+    function resetCustom(useStarter) {
+      customDays = 0;
+      if (useStarter || customContacts.length === 0) {
+        customContacts = STARTER_CUSTOM_CONTACTS.map(hydrateCustomContact);
+      } else {
+        customContacts.forEach((p) => { p.strength = p.startStrength; });
+      }
+      layoutCustomAngles();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      tabSocial.classList.toggle("is-active", mode === "social");
+      tabCustom.classList.toggle("is-active", mode === "custom");
+      tabSocial.setAttribute("aria-selected", mode === "social" ? "true" : "false");
+      tabCustom.setAttribute("aria-selected", mode === "custom" ? "true" : "false");
+      customSection.classList.toggle("is-visible", mode === "custom");
+
+      statusBanner.textContent = mode === "social"
+        ? "The Social Web: Age 0 to 80 lifespan simulation calibrated on your 62 survey responses."
+        : "Your Custom Web: Add your own people, clubs, or orgs—running on the exact same N = 62 survey physics!";
+      rebuildStageDom();
+    }
+
+    function advanceDays(daysPassed, allowAuto, dtSec) {
+      if (currentMode === "social") {
+        const maxDays = MAX_AGE * 365;
+        if (socialDay >= maxDays) {
+          isPlaying = false;
+          btnPlay.textContent = "Replay";
+          return;
+        }
+        socialDay = Math.min(maxDays, socialDay + daysPassed);
+        const age = socialDay / 365;
+
+        socialContacts.forEach((person) => {
+          if (!person.spawned && age >= person.bornAtAge) {
+            person.spawned = true;
+            person.sproutProgress = 0.05;
+            person.strength = person.startStrength;
+            if (visOptions.showPulses) triggerPulse(person);
+            statusBanner.textContent = `Age ${age.toFixed(1)} — New string sprouted: ${person.name} (${CATEGORIES[person.category].label}).`;
+          }
+          if (!person.spawned) return;
+          if (person.sproutProgress < 1) person.sproutProgress = Math.min(1, person.sproutProgress + dtSec * 2.2);
+
+          decayContact(person, daysPassed);
+
+          if (allowAuto) {
+            const ageMult = getAgeMultiplier(age, person.category);
+            const pDaily = age <= person.activeUntilAge
+              ? Math.min(0.85, person.baseProb * ageMult)
+              : (person.category === "personal" ? 0.004 : 0.0005);
+            const stepProb = 1 - Math.pow(1 - pDaily, daysPassed);
+            if (pDaily > 0 && Math.random() < stepProb) {
+              interactWith(person, person.avgMinutes, "Auto-chat");
+            }
+          }
+        });
+      } else {
+        customDays += daysPassed;
+        customContacts.forEach((person) => {
+          if (person.sproutProgress < 1) person.sproutProgress = Math.min(1, person.sproutProgress + dtSec * 2.5);
+          decayContact(person, daysPassed);
+
+          if (allowAuto) {
+            const stepProb = 1 - Math.pow(1 - person.baseProb, daysPassed);
+            if (person.baseProb > 0 && Math.random() < stepProb) {
+              interactWith(person, person.avgMinutes, "Auto-chat");
+            }
+          }
+        });
+      }
+    }
+
+    /* =====================================================================
+       SECTION 7: EVENT LISTENERS & LOOP
+       ===================================================================== */
+    tabSocial.addEventListener("click", () => switchMode("social"));
+    tabCustom.addEventListener("click", () => switchMode("custom"));
+
+    btnVisuals.addEventListener("click", () => {
+      const open = visualDrawer.classList.toggle("is-open");
+      btnVisuals.textContent = open ? "Hide Visuals" : "Visual Options";
+    });
+
+    visTheme.addEventListener("change", () => {
+      visOptions.theme = visTheme.value;
+      document.body.setAttribute("data-theme", visOptions.theme);
+    });
+
+    visWebStyle.addEventListener("change", () => {
+      visOptions.webStyle = visWebStyle.value;
+      drawBackgroundRings();
+    });
+
+    visThickness.addEventListener("input", () => {
+      visOptions.thicknessScale = parseFloat(visThickness.value);
+      valThickness.textContent = `${visOptions.thicknessScale.toFixed(1)}x`;
+      render();
+    });
+
+    visPulses.addEventListener("change", () => {
+      visOptions.showPulses = visPulses.checked;
+      if (!visOptions.showPulses) clearPulses();
+    });
+
+    visNumbers.addEventListener("change", () => {
+      visOptions.showNumbers = visNumbers.checked;
+      render();
+    });
+
+    btnPlay.addEventListener("click", () => {
+      if (currentMode === "social" && socialDay >= MAX_AGE * 365) {
+        resetSocial();
+        rebuildStageDom();
+        isPlaying = true;
+        btnPlay.textContent = "Pause";
+        return;
+      }
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    });
+
+    btnAuto.addEventListener("click", () => {
+      autoInteract = !autoInteract;
+      btnAuto.textContent = autoInteract ? "Auto-Interact: ON" : "Auto-Interact: OFF";
+      btnAuto.className = autoInteract ? "btn-toggle-on" : "btn-muted";
+      statusBanner.textContent = autoInteract
+        ? "Auto-interactions ON: contacts interact automatically using survey probabilities."
+        : "Auto-interactions OFF: pure decay mode — click dots manually to maintain them.";
+    });
+
+    btnSkip.addEventListener("click", () => {
+      advanceDays(30, false, 0.5);
+      statusBanner.textContent = "Skipped 30 silent days — watch which rings hold their survey floor!";
+      render();
+    });
+
+    btnReset.addEventListener("click", () => {
+      if (currentMode === "social") {
+        resetSocial();
+      } else {
+        resetCustom(false);
+      }
+      isPlaying = true;
+      btnPlay.textContent = "Pause";
+      rebuildStageDom();
+      statusBanner.textContent = currentMode === "social"
+        ? "Restarted The Social Web from Age 0."
+        : "Reset your Custom Web back to Day 0.";
+    });
+
+    sliderMinutes.addEventListener("input", () => {
+      manualMinutes = parseInt(sliderMinutes.value, 10);
+      valMinutes.textContent = `${manualMinutes} min`;
+    });
+
+    sliderSpeed.addEventListener("input", () => {
+      simDaysPerSecond = parseInt(sliderSpeed.value, 10);
+      valSpeed.textContent = `${simDaysPerSecond} days/sec`;
+    });
+
+    customCenterInput.addEventListener("input", () => {
+      customCenterLabel = customCenterInput.value.trim() || "You";
+      centerLabelEl.textContent = customCenterLabel;
+      saveCustomToStorage();
+    });
+
+    customAgeInput.addEventListener("input", () => {
+      customStartAge = Math.max(10, Math.min(100, parseInt(customAgeInput.value, 10) || 20));
+      saveCustomToStorage();
+      render();
+    });
+
+    btnMoveShock.addEventListener("click", () => {
+      customContacts.forEach((p) => {
+        if (p.category === "general") p.baseProb *= 0.15;
+        else if (p.category === "professional") p.baseProb *= 0.4;
+        else if (p.category === "personal") p.baseProb *= 0.65;
+      });
+      advanceDays(45, false, 0.5);
+      statusBanner.textContent = "Simulated moving to a new city (45 days + reduced local contact rates) — watch General & Professional ties thin!";
+      render();
+    });
+
+    btnClearCustom.addEventListener("click", () => {
+      customContacts = [];
+      customDays = 0;
+      saveCustomToStorage();
+      rebuildStageDom();
+      statusBanner.textContent = "Cleared Custom Web — add your own people, clubs, or organizations above!";
+    });
+
+    customForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = customName.value.trim();
+      if (!name) return;
+      customCounter++;
+      const cat = customCat.value;
+      const freq = customFreq.value;
+      const startStrength = Math.max(10, Math.min(100, parseInt(customStrength.value, 10) || 70));
+      const newContact = hydrateCustomContact({
+        id: `custom-${customCounter}`,
+        name, category: cat, freq, startStrength, cluster: cat
+      });
+      newContact.sproutProgress = 0.05;
+      customContacts.push(newContact);
+      saveCustomToStorage();
+      rebuildStageDom();
+      if (visOptions.showPulses) triggerPulse(newContact);
+      customName.value = "";
+      statusBanner.textContent = `Added ${name} (${CATEGORIES[cat].label} · ${FREQ_PROBS[freq].label}) to Your Custom Web!`;
+    });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dtSec = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      if (isPlaying) advanceDays(dtSec * simDaysPerSecond, autoInteract, dtSec);
+      updatePulses(dtSec);
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    // Boot
+    drawBackgroundRings();
+    resetSocial();
+    if (!loadCustomFromStorage()) resetCustom(true);
+    rebuildStageDom();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
